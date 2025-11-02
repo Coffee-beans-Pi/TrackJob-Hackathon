@@ -42,7 +42,7 @@ def add_schedule():
         description = data.get("description", "")
 
         if not all([username, start_time, end_time]):
-            return jsonify({"error": "username, start_time, end_timeは必須です"}), 400
+            return jsonify({"error": "username, start_time, end_timeは必須"}), 400
 
         account = Account.query.filter_by(username=username).first()
         if not account:
