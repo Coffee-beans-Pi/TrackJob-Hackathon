@@ -34,20 +34,39 @@ def create_account():
 
 @app.route("/add_schedule", methods=["POST"])
 def add_schedule():
-    data = request.get_json()
-    account = Account.query.filter_by(username=data["username"]).first()
-    if not account:
-        return jsonify({"error": "account not found"}), 404
+    try:
+        data = request.get_json(force=True)
+        username = data.get("username")
+        start_time = data.get("start_time")
+        end_time = data.get("end_time")
+        description = data.get("description", "")
 
-    new_schedule = Schedule(
-        account_id=account.id,
-        start_time=data["start_time"],
-        end_time=data["end_time"],
-        description=data.get("description", "")
-    )
-    db.session.add(new_schedule)
-    db.session.commit()
-    return jsonify({"message": "schedule added"})
+        if not all([username, start_time, end_time]):
+            return jsonify({"error": "username, start_time, end_timeは必須です"}), 400
+
+        account = Account.query.filter_by(username=username).first()
+        if not account:
+            return jsonify({"error": "account not found"}), 404
+
+        new_schedule = Schedule(
+            account_id=account.id,
+            start_time=start_time,
+            end_time=end_time,
+            description=description
+        )
+        db.session.add(new_schedule)
+        db.session.commit()
+
+        return jsonify({
+            "message": "schedule added",
+            "username": username,
+            "start_time": start_time,
+            "end_time": end_time,
+            "description": description
+        }), 200
+
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
 
 @app.route("/get_all_accounts", methods=["GET"])
 def get_all_accounts():
@@ -63,10 +82,6 @@ def get_all_accounts():
             "color": acc.color or "#2196f3"  # もし空なら青
         })
     return jsonify(account_list)
-
-@app.route("/test")
-def test_page():
-    return render_template("test.html")
 
 @app.route("/update_status", methods = ["POST"])
 def update_status():
@@ -86,4 +101,8 @@ def update_status():
     account.status = status
     db.session.commit()
 
-    return jsonify({"message": "statusを更新しました", "username": account.username, "status": account.status})
+    return jsonify({"message": "statusを更新しました", "username": account.username, "status": account.status, "comment": comment})
+
+@app.route("/test")
+def test_page():
+    return render_template("test.html")
